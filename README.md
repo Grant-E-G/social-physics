@@ -1,41 +1,83 @@
-# Theory Project Template
+# Social Physics, Reproduced
 
-Template repository for pure math and theory-heavy research projects.
+Small, auditable replications of models that connect individual behavior to
+collective social patterns. This is a public learning repository: equations are
+kept close to code, simulations save their raw data, and claims are separated
+from assumptions.
 
-## Repository Layout
+The first project reproduces the qualitative pedestrian phenomena in Dirk
+Helbing and Péter Molnár's *Social force model for pedestrian dynamics*
+([Physical Review E, 1995](https://doi.org/10.1103/PhysRevE.51.4282),
+[arXiv posting, 1998](https://arxiv.org/abs/cond-mat/9805244)).
 
-- `notes/`: research plans, reading notes, project logs, and informal planning.
-- `math/`: definitions, theorem targets, proof sketches, examples, and open questions.
-- `latex/`: manuscript source, macros, bibliography, and TeX inputs.
-- `latex/render/`: rendered PDFs and TeX build products. This directory is ignored by git.
-- `code/`: optional computational checks, symbolic experiments, and figure-generation scripts.
-- `sources/`: source material used during research.
-- `sources/pdfs/`: local PDF references. PDF files are ignored by git.
-
-## Suggested Workflow
-
-1. Start by editing `notes/research_plan.md`.
-2. Extract stable definitions, claims, and proof obligations into `math/`.
-3. Promote mature material from `math/` into `latex/`.
-4. Put references and reading notes under `sources/` and `notes/`.
-5. Use `code/` only when computation helps check an example, verify algebra, generate figures, or support reproducibility.
-
-## Theory-First Convention
-
-The central path is:
+## Repository map
 
 ```text
-notes/research_plan.md -> math/ -> latex/
+projects/                         reading paths, configs, and project outputs
+  helbing_molnar_1995/            first replication
+src/social_physics/               reusable Python package
+  visualization.py               shared plotting style and provenance helpers
+  social_force_1995/              literal model, simulator, metrics, and plots
+tests/                            equation and numerical validation
 ```
 
-Code is optional and should remain subordinate to the mathematical argument unless the project explicitly becomes computational.
+Each future study should get a directory under `projects/` and a focused module
+under `src/social_physics/` when it needs code. Shared tools belong directly in
+`src/social_physics/` only after at least one project has a concrete use for
+them.
 
-## Coding Guidelines
+## Quick start
 
-- Prefer Rust for implementation work. Use Python as a backup, with type checking.
-- Prefer functional code when possible. Relax this guideline when it causes performance issues.
-- Long functions are fine.
-- Avoid inheritance. Object-oriented design is generally discouraged.
-- Avoid excessive code fragmentation. Longer files are acceptable when they keep related logic together.
-- Lint code aggressively. Use Black for Python formatting.
-- Shorter code is almost always better code.
+Python 3.10 or newer is required.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e '.[dev]'
+python -m pytest
+social-physics audit
+social-physics explain
+social-physics run projects/helbing_molnar_1995/configs/paper_lane.json
+```
+
+Every run writes a timestamped directory below
+`projects/helbing_molnar_1995/outputs/`. It contains a manifest, raw trajectory
+and metric CSVs, an audit summary, and figures that can be regenerated with:
+
+```bash
+social-physics replot projects/helbing_molnar_1995/outputs/<run-directory>
+```
+
+The default examples are intentionally modest enough for a laptop. The
+configuration files expose duration, sampling, population, integration step,
+and every non-paper geometry choice.
+
+## What is and is not reproduced
+
+The implementation follows Eqs. (1)–(5) and (7)–(13), uses the paper's reported
+parameter values, and targets lane formation and alternating bottleneck flow.
+The paper does not specify an integrator, numerical step, initial states,
+arrival process, random seeds, stochastic term, exact doorway geometry, or a
+functional form for attraction. Those choices are recorded in each manifest.
+
+Accordingly, this repository claims a **qualitative replication using reported
+parameters**, not pixel-identical reproduction of the published figures and
+not empirical validation of pedestrian behavior. See the
+[project assumptions](projects/helbing_molnar_1995/ASSUMPTIONS.md) and
+[status/TODO](projects/helbing_molnar_1995/STATUS.md).
+
+## Development
+
+Code should favor direct, typed functions and visible mathematical quantities.
+Format and check changes with:
+
+```bash
+ruff format .
+ruff check .
+mypy src
+pytest
+```
+
+Please read [CONTRIBUTING.md](CONTRIBUTING.md) before adding a project. The code
+is available under the [MIT License](LICENSE); paper text and figures are not
+redistributed here.

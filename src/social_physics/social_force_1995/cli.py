@@ -1,0 +1,66 @@
+"""One-command interface for simulations, audits, and figure regeneration."""
+
+from __future__ import annotations
+
+import argparse
+from collections.abc import Sequence
+from datetime import datetime, timezone
+from pathlib import Path
+
+from social_physics.social_force_1995.audit import write_audit
+from social_physics.social_force_1995.experiments import (
+    PROJECT_ROOT,
+    run_config,
+    run_lane_sweep,
+)
+from social_physics.social_force_1995.explain import generate_explainers
+from social_physics.social_force_1995.plots import plot_convergence, plot_run
+
+
+def _dated_output(label: str) -> Path:
+    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    return PROJECT_ROOT / "outputs" / f"{timestamp}_{label}"
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="social-physics",
+        description="Auditable Helbing-Molnar social-force replication",
+    )
+    commands = parser.add_subparsers(dest="command", required=True)
+    run = commands.add_parser("run", help="run one JSON simulation config")
+    run.add_argument("config", type=Path)
+    sweep = commands.add_parser("lane-sweep", help="run a width/seed lane suite")
+    sweep.add_argument("config", type=Path)
+    replot = commands.add_parser("replot", help="regenerate figures from saved data")
+    replot.add_argument("run_directory", type=Path)
+    commands.add_parser("audit", help="run equation and numerical checks")
+    commands.add_parser("explain", help="generate equation-level teaching figures")
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    arguments = build_parser().parse_args(argv)
+    if arguments.command == "run":
+        output = run_config(arguments.config)
+    elif arguments.command == "lane-sweep":
+        output = run_lane_sweep(arguments.config)
+    elif arguments.command == "replot":
+        plot_run(arguments.run_directory)
+        output = arguments.run_directory
+    elif arguments.command == "audit":
+        output = _dated_output("audit")
+        audit = write_audit(output)
+        plot_convergence(output)
+        if not audit["passed"]:
+            print(f"Audit failed; inspect {output / 'audit.json'}")
+            return 1
+    else:
+        output = _dated_output("equation_explainers")
+        generate_explainers(output)
+    print(output)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

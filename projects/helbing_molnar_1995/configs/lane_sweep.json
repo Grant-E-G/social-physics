@@ -1,0 +1,27 @@
+{
+  "experiment": "lane_width_sweep",
+  "seed": 42,
+  "seeds": [11, 22, 33],
+  "widths_m": [4.0, 6.0, 8.0, 10.0],
+  "integration_dt_s": 0.02,
+  "duration_s": 20.0,
+  "sample_every_steps": 25,
+  "geometry": {
+    "length_m": 20.0,
+    "density_per_m2": 0.3,
+    "periodic_x": false
+  },
+  "parameters": {
+    "desired_speed_mean_m_s": 1.34,
+    "desired_speed_sd_m_s": 0.26,
+    "maximum_speed_factor": 1.3,
+    "pedestrian_potential_m2_s2": 2.1,
+    "pedestrian_range_m": 0.3,
+    "wall_potential_m2_s2": 10.0,
+    "wall_range_m": 0.2,
+    "lookahead_s": 2.0,
+    "relaxation_time_s": 0.5,
+    "half_sight_angle_deg": 100.0,
+    "rear_influence": 0.5
+  }
+}

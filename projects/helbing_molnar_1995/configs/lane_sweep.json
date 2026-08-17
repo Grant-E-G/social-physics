@@ -1,10 +1,10 @@
 {
   "experiment": "lane_width_sweep",
   "seed": 42,
-  "seeds": [11, 22, 33],
+  "seeds": [11, 22, 33, 44, 55],
   "widths_m": [4.0, 6.0, 8.0, 10.0],
   "integration_dt_s": 0.02,
-  "duration_s": 20.0,
+  "duration_s": 60.0,
   "sample_every_steps": 25,
   "geometry": {
     "length_m": 20.0,

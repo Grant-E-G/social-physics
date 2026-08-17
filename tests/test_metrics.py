@@ -4,8 +4,11 @@ import numpy as np
 
 from social_physics.social_force_1995.metrics import (
     doorway_time_series,
+    kernel_lane_count,
+    kernel_lane_order,
     lane_count,
     lane_order,
+    synthetic_lane_validation,
 )
 from social_physics.social_force_1995.simulate import SimulationResult
 
@@ -19,6 +22,16 @@ def test_lane_estimator_counts_direction_runs() -> None:
     )
     assert lane_count(positions, directions, 3.0, bins_per_m=1.0) == 3
     assert lane_order(positions, directions, 3.0, bins_per_m=1.0) == 1.0
+    assert kernel_lane_count(positions, directions, 3.0, bandwidth_m=0.2) == 3
+    assert kernel_lane_order(positions, directions, 3.0, bandwidth_m=0.2) > 0.9
+
+
+def test_kernel_estimator_recovers_synthetic_lane_truth() -> None:
+    rows = synthetic_lane_validation(trials_per_lane_count=5)
+    accuracy = np.mean(
+        [row["kernel_lane_count"] == row["true_lane_count"] for row in rows]
+    )
+    assert accuracy >= 0.9
 
 
 def test_doorway_metric_excludes_crossings_through_barrier() -> None:

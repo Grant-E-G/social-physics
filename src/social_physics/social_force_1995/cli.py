@@ -8,9 +8,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from social_physics.social_force_1995.audit import write_audit
+from social_physics.social_force_1995.empirical import run_empirical_check
 from social_physics.social_force_1995.experiments import (
     PROJECT_ROOT,
     run_config,
+    run_door_sweep,
+    run_lane_estimator_validation,
     run_lane_sweep,
 )
 from social_physics.social_force_1995.explain import generate_explainers
@@ -32,10 +35,22 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("config", type=Path)
     sweep = commands.add_parser("lane-sweep", help="run a width/seed lane suite")
     sweep.add_argument("config", type=Path)
+    door_sweep = commands.add_parser(
+        "door-sweep", help="run a doorway width/population/seed suite"
+    )
+    door_sweep.add_argument("config", type=Path)
     replot = commands.add_parser("replot", help="regenerate figures from saved data")
     replot.add_argument("run_directory", type=Path)
     commands.add_parser("audit", help="run equation and numerical checks")
     commands.add_parser("explain", help="generate equation-level teaching figures")
+    commands.add_parser(
+        "validate-lanes", help="benchmark lane estimators on known synthetic scenes"
+    )
+    empirical = commands.add_parser(
+        "empirical", help="evaluate against downloaded Juelich corridor trajectories"
+    )
+    empirical.add_argument("trajectory_zip", type=Path)
+    empirical.add_argument("metadata", type=Path)
     return parser
 
 
@@ -45,6 +60,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         output = run_config(arguments.config)
     elif arguments.command == "lane-sweep":
         output = run_lane_sweep(arguments.config)
+    elif arguments.command == "door-sweep":
+        output = run_door_sweep(arguments.config)
+    elif arguments.command == "validate-lanes":
+        output = run_lane_estimator_validation()
+    elif arguments.command == "empirical":
+        output = run_empirical_check(arguments.trajectory_zip, arguments.metadata)
     elif arguments.command == "replot":
         plot_run(arguments.run_directory)
         output = arguments.run_directory

@@ -38,6 +38,7 @@ python -m pytest
 social-physics audit
 social-physics explain
 social-physics run projects/helbing_molnar_1995/configs/paper_lane.json
+social-physics validate-lanes
 ```
 
 Every run writes a timestamped directory below
@@ -62,14 +63,17 @@ functional form for attraction. Those choices are recorded in each manifest.
 
 Accordingly, this repository claims a **qualitative replication using reported
 parameters**, not pixel-identical reproduction of the published figures and
-not empirical validation of pedestrian behavior. See the
+a deliberately limited empirical check against a later CC BY 4.0
+bidirectional-corridor dataset, but not general validation of pedestrian
+behavior. See the
 [project assumptions](projects/helbing_molnar_1995/ASSUMPTIONS.md) and
 [status/TODO](projects/helbing_molnar_1995/STATUS.md).
 
 ## Development
 
 Code should favor direct, typed functions and visible mathematical quantities.
-Format and check changes with:
+GitHub Actions checks Python 3.10 and 3.12. Format and check changes locally
+with:
 
 ```bash
 ruff format .

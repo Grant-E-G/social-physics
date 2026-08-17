@@ -14,6 +14,10 @@
   module.
 - A multi-width/multi-seed lane sweep with uncertainty and the published linear
   relation shown only as a reference.
+- A second kernel-profile lane estimator, a 240-scene known-truth benchmark,
+  protocol and timestep studies, and a 30-run doorway sensitivity sweep.
+- A preregistered check against 13 CC BY 4.0 Jülich bidirectional-corridor runs,
+  including held-out comparison with a constant-velocity baseline.
 
 ## Issues discovered
 
@@ -33,8 +37,15 @@
    approaches; this should not be silently repaired with a later contact model.
 6. **Qualitative output is seed/protocol sensitive.** One attractive picture is
    insufficient. Use the sweep and convergence outputs before making claims.
+7. **A correct-looking lane count can coexist with weak organization.** The
+   kernel count follows the paper's width relation surprisingly closely, while
+   mean kernel order stays near `0.25`; count must not be reported alone.
+8. **The untouched model loses to a trivial short-horizon baseline.** On the
+   held-out empirical runs, one-frame error is `0.02053 m` for the paper
+   parameters versus `0.00515 m` for constant velocity. The small grid fit
+   improves the model to `0.01416 m` but remains substantially worse.
 
-## Observed validation run (2026-08-17)
+## Initial diagnostic runs (2026-08-17)
 
 - All repository tests, strict type checking, linting, and nine standalone
   equation/numerical audit checks passed. The moving-ellipse force gradient
@@ -58,25 +69,56 @@
 Generated outputs are intentionally ignored by Git. Re-run the documented
 commands to reproduce these diagnostics on the current code.
 
+## Expanded validation studies (2026-08-17)
+
+- On 240 jittered synthetic scenes with 5% direction-label noise, the kernel
+  estimator recovered every known count from one through six lanes. The bin
+  estimator's exact accuracy ranged from 92.5% to 100%. This is construct
+  validation, not a substitute for human judgments on ambiguous crowd images.
+- In the five-seed, 60 s random-reentry sweep, mean kernel counts were `2.19`,
+  `3.13`, `3.57`, and `4.46` at widths `4`, `6`, `8`, and `10 m`, compared with
+  paper-reference values `2.03`, `2.75`, `3.47`, and `4.19`. Mean kernel order
+  was only `0.25-0.27`, and 13 of 20 runs had sampled gaps below `0.1 m`.
+- At `10 m`, random reentry and periodic boundaries gave mean kernel counts
+  `4.46` and `4.03`, with weak mean order `0.265` and `0.298`. The qualitative
+  conclusion does not depend on the tested boundary protocol.
+- Across `dt=0.02`, `0.01`, and `0.005 s`, three-seed mean kernel counts were
+  `3.96`, `4.33`, and `4.23`; seed variability was larger than the difference
+  between the two finer steps. No monotone convergence of the qualitative
+  statistic was demonstrated.
+- The 30-run door sweep found that width raises throughput and switch count.
+  With 24 agents per direction, barrier artifacts occurred in 3/5 seeds at
+  `1.0 m`, 2/5 at `1.4 m`, and 0/5 at `1.8 m`. Minimum pedestrian gaps remained
+  as low as `0.0117-0.0253 m` across those conditions.
+- The Jülich runs had mean empirical kernel order `0.438` across runs, compared
+  with roughly `0.25` in the main simulation sweep. At a held-out 1/16-second
+  horizon, constant velocity was best; fitting `tau`, `V0`, and `sigma` on the
+  declared small grid did not close the gap.
+
 ## Next work
 
-- [ ] Run the supplied lane sweep at publication-quality duration and at
-  `dt`, `dt/2`, and `dt/4`; commit a small summarized reference dataset rather
-  than bulk trajectories.
-- [ ] Compare at least two lane estimators (transverse-bin sign runs and a
-  clustering/spatial-correlation method) against blinded manual counts.
+- [x] Run the supplied five-seed lane sweep for 60 s and a separate
+  `dt`, `dt/2`, `dt/4` study; commit compact summaries instead of trajectories.
+- [x] Add and benchmark independent bin and kernel-profile lane estimators on
+  randomized scenes with known truth.
+- [ ] Obtain blinded human counts for ambiguous simulated and empirical frames;
+  the packet design, reviewer prompt, analysis rules, and response template are
+  ready in `MANUAL_REVIEW.md`, but independent judgments are still required.
 - [x] Add an explicit random end-reentry lane protocol matching the source's
   stated random entry positions as closely as its underspecification allows.
-- [ ] Compare random reentry against the available periodic sensitivity option
+- [x] Compare random reentry against the available periodic sensitivity option
   across the same seeds and durations.
-- [ ] Sweep doorway width, holding-area population, and initial placement; report
-  switching distributions rather than a selected seed.
+- [x] Sweep doorway width, holding-area population, and five seeds; report
+  switching distributions and artifact frequency rather than a selected seed.
 - [x] Quantify minimum pedestrian and wall distances for every main run and mark
   runs with overlaps as numerically/physically suspect.
-- [ ] Locate historical implementation details or contemporaneous descriptions
-  before claiming closer reproduction of Figures 2–5.
-- [ ] Add an openly licensed trajectory dataset, preregister metrics, and compare
-  untouched paper parameters with a fitted model and a constant-velocity
-  baseline. That is the start of empirical validation, not part of this pass.
-- [ ] Add accessible alt text/captions when figures are incorporated into a
-  public article or site.
+- [x] Audit the original and two contemporaneous primary manuscripts for missing
+  protocol details; record what they add and what remains unavailable.
+- [x] Add an openly licensed trajectory dataset workflow, preregister metrics,
+  and compare untouched paper parameters with a fitted model and a
+  constant-velocity baseline on held-out runs.
+- [ ] Extend empirical prediction beyond one frame with entry/exit handling and
+  calibrate latent desired velocity without using future track direction.
+- [ ] Add a declared contact/collision variant as a separate model, not a silent
+  repair of the 1995 equations, and test whether artifacts disappear.
+- [x] Add reusable accessible descriptions for every current figure type.

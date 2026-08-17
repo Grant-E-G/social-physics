@@ -13,3 +13,5 @@ dist/
 build/
 projects/*/outputs/*
 !projects/*/outputs/.gitkeep
+projects/*/data/raw/*
+!projects/*/data/raw/.gitkeep

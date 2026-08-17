@@ -9,6 +9,7 @@ import platform
 import subprocess
 from dataclasses import asdict
 from datetime import datetime, timezone
+from itertools import pairwise
 from pathlib import Path
 from typing import Any, cast
 
@@ -20,6 +21,7 @@ from social_physics.social_force_1995.metrics import (
     lane_time_series,
     minimum_pair_distance,
     minimum_wall_distance,
+    synthetic_lane_validation,
 )
 from social_physics.social_force_1995.model import PAPER_PARAMS, Params
 from social_physics.social_force_1995.simulate import (
@@ -271,7 +273,12 @@ def _run_diagnostics(
     return diagnostics
 
 
-def run_config(config_path: Path, output_directory: Path | None = None) -> Path:
+def run_config(
+    config_path: Path,
+    output_directory: Path | None = None,
+    *,
+    make_figures: bool = True,
+) -> Path:
     config_path = config_path.resolve()
     config = load_config(config_path)
     params = Params(**config["parameters"])
@@ -319,9 +326,66 @@ def run_config(config_path: Path, output_directory: Path | None = None) -> Path:
         json.dumps(diagnostics, indent=2, sort_keys=True) + "\n"
     )
 
-    from social_physics.social_force_1995.plots import plot_run
+    if make_figures:
+        from social_physics.social_force_1995.plots import plot_run
 
-    plot_run(destination)
+        plot_run(destination)
+    return destination
+
+
+def run_lane_estimator_validation(seed: int = 2026) -> Path:
+    """Benchmark both lane metrics against randomized scenes with known truth."""
+
+    destination = _new_output_directory("lane_estimator_validation", seed)
+    rows = synthetic_lane_validation(seed=seed)
+    _write_metrics(destination / "validation_trials.csv", rows)
+    summary: list[dict[str, float]] = []
+    for truth in sorted({int(row["true_lane_count"]) for row in rows}):
+        selected = [row for row in rows if int(row["true_lane_count"]) == truth]
+        bin_errors = np.array(
+            [row["bin_lane_count"] - row["true_lane_count"] for row in selected]
+        )
+        kernel_errors = np.array(
+            [row["kernel_lane_count"] - row["true_lane_count"] for row in selected]
+        )
+        summary.append(
+            {
+                "true_lane_count": float(truth),
+                "trials": float(len(selected)),
+                "bin_accuracy": float(np.mean(bin_errors == 0.0)),
+                "bin_mean_absolute_error": float(np.mean(np.abs(bin_errors))),
+                "kernel_accuracy": float(np.mean(kernel_errors == 0.0)),
+                "kernel_mean_absolute_error": float(np.mean(np.abs(kernel_errors))),
+            }
+        )
+    _write_metrics(destination / "validation_summary.csv", summary)
+    (destination / "manifest.json").write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "project": "helbing_molnar_1995",
+                "experiment": "lane_estimator_validation",
+                "seed": seed,
+                "trials_per_lane_count": 40,
+                "known_lane_counts": list(range(1, 7)),
+                "agents_per_lane": 24,
+                "label_noise": 0.05,
+                "git_commit": _git_value("rev-parse", "HEAD"),
+                "git_worktree_dirty": bool(_git_value("status", "--porcelain")),
+                "source_tree_sha256": _source_digest(),
+                "scope": (
+                    "Synthetic construct validation only; it does not establish "
+                    "validity on simulated or observed pedestrian scenes."
+                ),
+            },
+            indent=2,
+            sort_keys=True,
+        )
+        + "\n"
+    )
+    from social_physics.social_force_1995.plots import plot_lane_estimator_validation
+
+    plot_lane_estimator_validation(destination)
     return destination
 
 
@@ -336,32 +400,65 @@ def run_lane_sweep(config_path: Path) -> Path:
         )
     destination = _new_output_directory("lane_width_sweep", int(sweep["seed"]))
     summary: list[dict[str, float]] = []
-    for width in sweep["widths_m"]:
-        for seed in sweep["seeds"]:
-            child_config = dict(sweep)
-            child_config["experiment"] = "lane_formation"
-            child_config["seed"] = int(seed)
-            child_config["geometry"] = {**sweep["geometry"], "width_m": float(width)}
-            temporary = (
-                destination / f"config_width{float(width):g}_seed{int(seed):04d}.json"
-            )
-            temporary.write_text(json.dumps(child_config, indent=2) + "\n")
-            child = destination / "runs" / f"width{float(width):g}_seed{int(seed):04d}"
-            run_config(temporary, child)
-            metric_rows = list(csv.DictReader((child / "metrics.csv").open()))
-            tail = metric_rows[max(0, len(metric_rows) * 3 // 4) :]
-            summary.append(
-                {
-                    "width_m": float(width),
-                    "seed": float(seed),
-                    "mean_lane_count_final_quarter": float(
-                        np.mean([float(row["lane_count"]) for row in tail])
-                    ),
-                    "mean_lane_order_final_quarter": float(
-                        np.mean([float(row["lane_order"]) for row in tail])
-                    ),
-                }
-            )
+    periodic_values = sweep.get(
+        "periodic_x_values", [bool(sweep["geometry"].get("periodic_x", False))]
+    )
+    integration_dts = sweep.get("integration_dts_s", [sweep["integration_dt_s"]])
+    base_sample_interval = float(sweep.get("sample_interval_s", 0.5))
+    for periodic_x in periodic_values:
+        for integration_dt in integration_dts:
+            for width in sweep["widths_m"]:
+                for seed in sweep["seeds"]:
+                    child_config = dict(sweep)
+                    child_config["experiment"] = "lane_formation"
+                    child_config["seed"] = int(seed)
+                    child_config["integration_dt_s"] = float(integration_dt)
+                    child_config["sample_every_steps"] = max(
+                        1, round(base_sample_interval / float(integration_dt))
+                    )
+                    child_config["geometry"] = {
+                        **sweep["geometry"],
+                        "width_m": float(width),
+                        "periodic_x": bool(periodic_x),
+                    }
+                    label = (
+                        f"periodic{int(bool(periodic_x))}_dt{float(integration_dt):g}_"
+                        f"width{float(width):g}_seed{int(seed):04d}"
+                    )
+                    temporary = destination / f"config_{label}.json"
+                    temporary.write_text(json.dumps(child_config, indent=2) + "\n")
+                    child = destination / "runs" / label
+                    run_config(temporary, child, make_figures=False)
+                    metric_rows = list(csv.DictReader((child / "metrics.csv").open()))
+                    tail = metric_rows[max(0, len(metric_rows) * 3 // 4) :]
+                    diagnostics = json.loads((child / "audit.json").read_text())
+                    summary.append(
+                        {
+                            "width_m": float(width),
+                            "seed": float(seed),
+                            "periodic_x": float(bool(periodic_x)),
+                            "integration_dt_s": float(integration_dt),
+                            "mean_lane_count_final_quarter": float(
+                                np.mean([float(row["lane_count"]) for row in tail])
+                            ),
+                            "mean_lane_order_final_quarter": float(
+                                np.mean([float(row["lane_order"]) for row in tail])
+                            ),
+                            "mean_kernel_lane_count_final_quarter": float(
+                                np.mean(
+                                    [float(row["kernel_lane_count"]) for row in tail]
+                                )
+                            ),
+                            "mean_kernel_lane_order_final_quarter": float(
+                                np.mean(
+                                    [float(row["kernel_lane_order"]) for row in tail]
+                                )
+                            ),
+                            "minimum_sampled_pair_distance_m": float(
+                                diagnostics["minimum_sampled_pair_distance_m"]
+                            ),
+                        }
+                    )
     _write_metrics(destination / "sweep_metrics.csv", summary)
     (destination / "manifest.json").write_text(
         json.dumps(
@@ -387,4 +484,100 @@ def run_lane_sweep(config_path: Path) -> Path:
     from social_physics.social_force_1995.plots import plot_lane_sweep
 
     plot_lane_sweep(destination)
+    return destination
+
+
+def _door_switch_count(metric_rows: list[dict[str, float]]) -> int:
+    signs = [
+        int(np.sign(row["signed_flux_per_s"]))
+        for row in metric_rows
+        if row["signed_flux_per_s"] != 0.0
+    ]
+    return sum(current != previous for previous, current in pairwise(signs))
+
+
+def run_door_sweep(config_path: Path) -> Path:
+    """Sweep doorway width, group size, and seed while retaining raw child runs."""
+
+    sweep = cast(dict[str, Any], json.loads(config_path.read_text()))
+    required = {"door_widths_m", "agents_per_directions", "seeds", "geometry"}
+    if missing := required - sweep.keys():
+        raise ValueError(
+            f"Door sweep configuration is missing: {', '.join(sorted(missing))}"
+        )
+    destination = _new_output_directory("doorway_sweep", int(sweep["seed"]))
+    summary: list[dict[str, float]] = []
+    for door_width in sweep["door_widths_m"]:
+        for agents_per_direction in sweep["agents_per_directions"]:
+            for seed in sweep["seeds"]:
+                child_config = dict(sweep)
+                child_config["experiment"] = "alternating_doorway"
+                child_config["seed"] = int(seed)
+                child_config["geometry"] = {
+                    **sweep["geometry"],
+                    "door_width_m": float(door_width),
+                    "agents_per_direction": int(agents_per_direction),
+                    "periodic_x": False,
+                }
+                label = (
+                    f"width{float(door_width):g}_agents{int(agents_per_direction):02d}_"
+                    f"seed{int(seed):04d}"
+                )
+                temporary = destination / f"config_{label}.json"
+                temporary.write_text(json.dumps(child_config, indent=2) + "\n")
+                child = destination / "runs" / label
+                run_config(temporary, child, make_figures=False)
+                metric_rows = [
+                    {key: float(value) for key, value in row.items()}
+                    for row in csv.DictReader((child / "metrics.csv").open())
+                ]
+                diagnostics = json.loads((child / "audit.json").read_text())
+                positive = metric_rows[-1]["cumulative_positive"]
+                negative = metric_rows[-1]["cumulative_negative"]
+                total = positive + negative
+                summary.append(
+                    {
+                        "door_width_m": float(door_width),
+                        "agents_per_direction": float(agents_per_direction),
+                        "seed": float(seed),
+                        "positive_crossings": positive,
+                        "negative_crossings": negative,
+                        "total_crossings": total,
+                        "throughput_per_s": total / float(sweep["duration_s"]),
+                        "direction_switches": float(_door_switch_count(metric_rows)),
+                        "direction_imbalance": abs(positive - negative)
+                        / max(total, 1.0),
+                        "barrier_crossings": float(
+                            diagnostics["sampled_barrier_crossings"]
+                        ),
+                        "minimum_pair_distance_m": float(
+                            diagnostics["minimum_sampled_pair_distance_m"]
+                        ),
+                        "minimum_wall_distance_m": float(
+                            diagnostics["minimum_sampled_wall_distance_m"]
+                        ),
+                    }
+                )
+    _write_metrics(destination / "sweep_metrics.csv", summary)
+    (destination / "manifest.json").write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "project": "helbing_molnar_1995",
+                "experiment": "doorway_sweep",
+                "source_config": _display_path(config_path),
+                "configuration": sweep,
+                "git_commit": _git_value("rev-parse", "HEAD"),
+                "git_worktree_dirty": bool(_git_value("status", "--porcelain")),
+                "source_tree_sha256": _source_digest(),
+                "child_runs": "runs/",
+            },
+            indent=2,
+            sort_keys=True,
+        )
+        + "\n"
+    )
+    from social_physics.social_force_1995.plots import plot_door_sweep
+
+    plot_door_sweep(destination)
     return destination

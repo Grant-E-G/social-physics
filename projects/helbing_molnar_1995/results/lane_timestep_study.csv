@@ -1,0 +1,4 @@
+integration_dt_s,runs,mean_kernel_lane_count,sd_kernel_lane_count,mean_kernel_lane_order,sd_kernel_lane_order,minimum_pair_distance_m,near_overlap_runs
+0.005,3,4.229167,0.893408,0.319878,0.105185,0.127138,0
+0.010,3,4.333333,0.936110,0.290413,0.091870,0.098142,1
+0.020,3,3.958333,0.252591,0.331771,0.050406,0.103966,0

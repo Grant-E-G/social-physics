@@ -16,7 +16,7 @@ a complete simulation protocol. Every run manifest records the choices below.
 | Lane arrivals | Random entry positions; process unspecified | Fixed population; an exiting pedestrian is respawned at its entry end at a seeded random transverse position |
 | Lane density | `0.3 m⁻²` for Figure 3 | Configurable; defaults to `0.3 m⁻²` |
 | Lane initial state | Not stated | Uniform seeded positions with small rejection distance, balanced directions |
-| Lane statistic | Not defined | Dominant direction in transverse bins; count sign runs after empty-bin filling |
+| Lane statistic | Not defined | Both transverse-bin sign runs and a 0.5 m Gaussian-kernel direction profile; count and order reported together |
 | Door geometry/population | Only illustrated | Two rectangular holding areas separated by zero-thickness wall segments and centered aperture |
 | Door arrivals | Not stated | Fixed opposing groups, no respawn |
 | Pedestrian bodies | Drawn as speed-sized circles; hard-core potential explicitly omitted | Point agents, no contact force |

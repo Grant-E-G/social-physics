@@ -1,0 +1,4 @@
+model,calibration_mean_position_error_m,held_out_mean_position_error_m,calibration_points,held_out_points,tau_s,V0_m2_s2,sigma_m
+constant_velocity,0.005031,0.005150,8404,4566,,,
+paper_1995,0.021008,0.020527,8404,4566,0.5,2.1,0.3
+fitted_small_grid,0.014320,0.014161,8404,4566,0.8,1.0,0.5

@@ -62,6 +62,123 @@ def lane_order(
     return float(np.mean(np.abs(signed[occupied]) / counts[occupied]))
 
 
+def kernel_lane_profile(
+    positions: FloatArray,
+    desired_directions: FloatArray,
+    width_m: float,
+    *,
+    bandwidth_m: float = 0.5,
+    samples_per_m: float = 10.0,
+) -> tuple[FloatArray, FloatArray]:
+    """Smooth walking direction over the transverse coordinate with a Gaussian."""
+
+    if bandwidth_m <= 0.0 or samples_per_m <= 0.0:
+        raise ValueError("Kernel bandwidth and sampling density must be positive")
+    grid = np.linspace(0.0, width_m, max(3, round(width_m * samples_per_m) + 1))
+    offsets = (grid[:, None] - positions[None, :, 1]) / bandwidth_m
+    weights = np.exp(-0.5 * offsets**2)
+    density = np.sum(weights, axis=1)
+    signed_density = weights @ np.sign(desired_directions[:, 0])
+    profile = np.divide(
+        signed_density,
+        density,
+        out=np.zeros_like(signed_density),
+        where=density > 1e-12,
+    )
+    return grid.astype(float), profile.astype(float)
+
+
+def kernel_lane_count(
+    positions: FloatArray,
+    desired_directions: FloatArray,
+    width_m: float,
+    *,
+    bandwidth_m: float = 0.5,
+    confidence_threshold: float = 0.15,
+) -> int:
+    """Count sign runs in a smoothed transverse direction field."""
+
+    _, profile = kernel_lane_profile(
+        positions, desired_directions, width_m, bandwidth_m=bandwidth_m
+    )
+    confident_sign = np.where(
+        np.abs(profile) >= confidence_threshold, np.sign(profile), 0.0
+    )
+    filled = _fill_empty_signs(confident_sign)
+    nonzero = filled[filled != 0.0]
+    if not len(nonzero):
+        return 0
+    return int(1 + np.sum(nonzero[1:] != nonzero[:-1]))
+
+
+def kernel_lane_order(
+    positions: FloatArray,
+    desired_directions: FloatArray,
+    width_m: float,
+    *,
+    bandwidth_m: float = 0.5,
+) -> float:
+    """Mean absolute smoothed direction, from zero (mixed) to one (segregated)."""
+
+    _, profile = kernel_lane_profile(
+        positions, desired_directions, width_m, bandwidth_m=bandwidth_m
+    )
+    return float(np.mean(np.abs(profile)))
+
+
+def synthetic_lane_validation(
+    *,
+    seed: int = 2026,
+    trials_per_lane_count: int = 40,
+    maximum_lanes: int = 6,
+    agents_per_lane: int = 24,
+    label_noise: float = 0.05,
+) -> list[dict[str, float]]:
+    """Benchmark both estimators on jittered scenes with known lane membership."""
+
+    rng = np.random.default_rng(seed)
+    rows: list[dict[str, float]] = []
+    for truth in range(1, maximum_lanes + 1):
+        width_m = 2.0 * truth
+        lane_width = width_m / truth
+        for trial in range(trials_per_lane_count):
+            y_parts = []
+            sign_parts = []
+            for lane_index in range(truth):
+                center = (lane_index + 0.5) * lane_width
+                y_parts.append(
+                    np.clip(
+                        rng.normal(center, 0.18 * lane_width, agents_per_lane),
+                        0.02,
+                        width_m - 0.02,
+                    )
+                )
+                sign_parts.append(
+                    np.full(agents_per_lane, 1.0 if lane_index % 2 == 0 else -1.0)
+                )
+            y = np.concatenate(y_parts)
+            signs = np.concatenate(sign_parts)
+            flips = rng.random(len(signs)) < label_noise
+            signs[flips] *= -1.0
+            positions = np.column_stack((rng.uniform(0.0, 20.0, len(y)), y))
+            directions = np.column_stack((signs, np.zeros(len(y))))
+            rows.append(
+                {
+                    "true_lane_count": float(truth),
+                    "trial": float(trial),
+                    "bin_lane_count": float(lane_count(positions, directions, width_m)),
+                    "kernel_lane_count": float(
+                        kernel_lane_count(positions, directions, width_m)
+                    ),
+                    "bin_lane_order": lane_order(positions, directions, width_m),
+                    "kernel_lane_order": kernel_lane_order(
+                        positions, directions, width_m
+                    ),
+                }
+            )
+    return rows
+
+
 def lane_time_series(
     result: SimulationResult, width_m: float
 ) -> list[dict[str, float]]:
@@ -72,6 +189,12 @@ def lane_time_series(
                 lane_count(position, result.desired_directions, width_m)
             ),
             "lane_order": lane_order(position, result.desired_directions, width_m),
+            "kernel_lane_count": float(
+                kernel_lane_count(position, result.desired_directions, width_m)
+            ),
+            "kernel_lane_order": kernel_lane_order(
+                position, result.desired_directions, width_m
+            ),
         }
         for time_s, position in zip(result.times_s, result.positions, strict=True)
     ]

@@ -1,0 +1,5 @@
+width_m,runs,mean_kernel_lane_count,sd_kernel_lane_count,paper_lane_count,mean_kernel_lane_order,sd_kernel_lane_order,minimum_pair_distance_m,near_overlap_runs
+4,5,2.187097,0.191386,2.030000,0.247881,0.053643,0.070412,5
+6,5,3.129032,0.217593,2.750000,0.252085,0.019840,0.065759,3
+8,5,3.567742,0.401350,3.470000,0.273545,0.038073,0.082216,2
+10,5,4.458065,0.349222,4.190000,0.264957,0.014897,0.041402,3

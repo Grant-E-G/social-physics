@@ -12,6 +12,11 @@ doorway flow qualitatively?
 - Original project brief: [REPLICATION_PLAN.md](REPLICATION_PLAN.md).
 - Added modeling choices: [ASSUMPTIONS.md](ASSUMPTIONS.md).
 - Current findings and open work: [STATUS.md](STATUS.md).
+- Historical source audit: [HISTORICAL_NOTES.md](HISTORICAL_NOTES.md).
+- Preregistered data check: [EMPIRICAL_PLAN.md](EMPIRICAL_PLAN.md).
+- Compact derived results: [results/](results/README.md).
+- Accessible figure descriptions: [FIGURE_GUIDE.md](FIGURE_GUIDE.md).
+- Blinded human-review protocol: [MANUAL_REVIEW.md](MANUAL_REVIEW.md).
 
 ## Run it
 
@@ -23,11 +28,20 @@ social-physics explain
 social-physics run projects/helbing_molnar_1995/configs/paper_lane.json
 social-physics run projects/helbing_molnar_1995/configs/paper_door.json
 social-physics lane-sweep projects/helbing_molnar_1995/configs/lane_sweep.json
+social-physics validate-lanes
+social-physics lane-sweep projects/helbing_molnar_1995/configs/lane_protocol_study.json
+social-physics lane-sweep projects/helbing_molnar_1995/configs/lane_timestep_study.json
+social-physics door-sweep projects/helbing_molnar_1995/configs/door_sweep.json
 ```
 
 The `audit` command runs analytic, symmetry, invariance, gradient, force-decay,
 and timestep checks. `explain` saves the raw grids and four equation-level
-teaching figures. Simulation commands save raw trajectories before plotting.
+teaching figures. `validate-lanes` benchmarks both estimators on known synthetic
+scenes. Simulation and sensitivity commands preserve raw child runs before
+summarizing them.
+
+The optional empirical command and data acquisition instructions are in
+[`data/README.md`](data/README.md). Raw participant data are not committed.
 
 ## Reading the implementation
 
@@ -39,6 +53,7 @@ live in [`visualization.py`](../../src/social_physics/visualization.py).
 ## Claim boundary
 
 This is a qualitative and numerical replication, not an exact reconstruction.
-It is also not evidence that the model predicts real pedestrian trajectories.
-The source omits too many simulation details for exact output, and no empirical
-trajectory dataset is included.
+The included later-data check finds that the untouched parameters do not beat a
+constant-velocity baseline at a 1/16-second horizon. That narrow negative result
+is not a general verdict on social-force models. The source still omits too many
+simulation details for exact historical output.

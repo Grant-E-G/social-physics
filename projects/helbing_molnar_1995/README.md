@@ -14,6 +14,7 @@ doorway flow qualitatively?
 - Current findings and open work: [STATUS.md](STATUS.md).
 - Historical source audit: [HISTORICAL_NOTES.md](HISTORICAL_NOTES.md).
 - Forward citation-chain review: [LITERATURE_REVIEW.md](LITERATURE_REVIEW.md).
+- Project synthesis: [TAKEAWAYS.md](TAKEAWAYS.md).
 - Preregistered data check: [EMPIRICAL_PLAN.md](EMPIRICAL_PLAN.md).
 - Compact derived results: [results/](results/README.md).
 - Accessible figure descriptions: [FIGURE_GUIDE.md](FIGURE_GUIDE.md).

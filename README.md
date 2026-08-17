@@ -19,12 +19,20 @@ src/social_physics/               reusable Python package
   visualization.py               shared plotting style and provenance helpers
   social_force_1995/              literal model, simulator, metrics, and plots
 tests/                            equation and numerical validation
+notes/                            study plans and cross-project learning
 ```
 
 Each future study should get a directory under `projects/` and a focused module
 under `src/social_physics/` when it needs code. Shared tools belong directly in
 `src/social_physics/` only after at least one project has a concrete use for
 them.
+
+The repository uses a bounded
+[two-pass learning framework](notes/LEARNING_FRAMEWORK.md): first extract what a
+project teaches about mathematical social physics, then ask what survives as a
+more general lesson about social inquiry. The provisional
+[reading-group plan](notes/mathematical_sociodynamics_study_plan.md) supplies a
+direction, not an obligation to exhaust every citation chain.
 
 ## Quick start
 

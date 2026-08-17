@@ -35,3 +35,6 @@ reproduction of Figures 2–5 therefore remains unsupported.
 
 The later papers are useful sensitivity evidence, but they do not retroactively
 turn missing 1995 protocol details into known facts.
+
+For the forward citation chain, model critiques, and recommended successor
+experiments, see [`LITERATURE_REVIEW.md`](LITERATURE_REVIEW.md).

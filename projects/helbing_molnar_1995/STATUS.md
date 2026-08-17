@@ -18,6 +18,9 @@
   protocol and timestep studies, and a 30-run doorway sensitivity sweep.
 - A preregistered check against 13 CC BY 4.0 Jülich bidirectional-corridor runs,
   including held-out comparison with a constant-velocity baseline.
+- A forward citation-chain literature review covering contact, calibration,
+  anticipation, numerical stability, empirical challenges, and current
+  benchmarking work, with all cited links checked.
 
 ## Issues discovered
 

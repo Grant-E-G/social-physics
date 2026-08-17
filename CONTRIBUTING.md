@@ -34,3 +34,9 @@ Separate equation correctness, numerical convergence, qualitative reproduction,
 and empirical validation. A successful simulation at one level is not evidence
 for the next one. Document surprising or negative results rather than tuning
 them away silently.
+
+Check links in a public Markdown document with:
+
+```bash
+python scripts/check_links.py path/to/document.md
+```

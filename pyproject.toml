@@ -28,6 +28,9 @@ social-physics = "social_physics.social_force_1995.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+social_physics = ["viewer_assets/*.html", "viewer_assets/*.css", "viewer_assets/*.js"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
@@ -44,4 +47,3 @@ python_version = "3.10"
 strict = true
 packages = ["social_physics"]
 exclude = ["tests"]
-

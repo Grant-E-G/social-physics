@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101b19">
+    <title>Social Physics — Experiment Viewer</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <header class="brand">
+          <div class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div><strong>Social Physics</strong><span>Experiment viewer</span></div>
+        </header>
+        <div class="source-block">
+          <span class="eyebrow">Output directory</span>
+          <code id="root-path">Loading…</code>
+        </div>
+        <label class="search-wrap">
+          <span class="sr-only">Search experiments</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16 16 5 5"></path></svg>
+          <input id="search" type="search" placeholder="Search runs…">
+        </label>
+        <div class="filter-row" id="filters" aria-label="Filter experiments"></div>
+        <div class="run-count"><span id="run-count">0 runs</span><button id="refresh" title="Refresh directory">↻</button></div>
+        <nav id="run-list" class="run-list" aria-label="Experiment runs"></nav>
+        <footer>Local viewer · files stay on this machine</footer>
+      </aside>
+
+      <main>
+        <header class="topbar">
+          <button id="sidebar-toggle" class="icon-button" aria-label="Toggle run list">☰</button>
+          <div>
+            <span class="eyebrow" id="run-path">Select a run</span>
+            <h1 id="run-title">Experiment results</h1>
+          </div>
+          <div class="top-actions"><span class="status-dot"></span><span>Saved output</span></div>
+        </header>
+
+        <div id="empty" class="empty-state">
+          <div class="orbit" aria-hidden="true"><i></i><i></i><i></i></div>
+          <h2>Choose an experiment</h2>
+          <p>Explore figures, inspect provenance, and replay every sampled moment.</p>
+        </div>
+
+        <div id="workspace" class="workspace" hidden>
+          <section id="summary" class="summary-grid"></section>
+          <div id="notice"></div>
+          <nav class="tabs" aria-label="Run views">
+            <button data-tab="simulation" class="active">Simulation</button>
+            <button data-tab="figures">Figures <span id="figure-count"></span></button>
+            <button data-tab="details">Run details</button>
+          </nav>
+
+          <section id="simulation-panel" class="tab-panel">
+            <div id="no-simulation" class="panel-message" hidden>This output has no trajectory recording. Open Figures or Run details instead.</div>
+            <div id="player" class="player-layout">
+              <article class="card stage-card">
+                <div class="card-heading"><div><span class="eyebrow">Trajectory replay</span><h2 id="stage-title">Agent positions</h2></div><div class="legend"><span><i class="positive"></i>Right</span><span><i class="negative"></i>Left</span></div></div>
+                <div class="canvas-wrap"><canvas id="simulation-canvas"></canvas><div id="loading-simulation" class="canvas-loading">Loading trajectory…</div></div>
+                <div class="transport">
+                  <button id="play" class="play-button" aria-label="Play simulation">▶</button>
+                  <span id="current-time" class="time-readout">0.0 s</span>
+                  <input id="scrubber" type="range" min="0" max="1" value="0" step="1" aria-label="Simulation time">
+                  <span id="end-time" class="time-readout muted">0.0 s</span>
+                  <label class="select-label">Speed <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+                  <label class="toggle"><input id="trails" type="checkbox"><span></span>Trails</label>
+                </div>
+              </article>
+              <aside class="side-stack">
+                <article class="card metric-card"><div class="card-heading"><div><span class="eyebrow">Time series</span><h2>Run metrics</h2></div></div><canvas id="metric-canvas"></canvas><div id="metric-legend" class="metric-legend"></div></article>
+                <article class="card readout-card"><span class="eyebrow">At this frame</span><div id="frame-readout"></div></article>
+              </aside>
+            </div>
+          </section>
+
+          <section id="figures-panel" class="tab-panel" hidden><div id="figure-grid" class="figure-grid"></div></section>
+          <section id="details-panel" class="tab-panel" hidden>
+            <div class="details-grid"><article class="card"><div class="card-heading"><div><span class="eyebrow">Provenance</span><h2>Manifest</h2></div><button id="copy-manifest" class="text-button">Copy JSON</button></div><pre id="manifest"></pre></article><aside><article class="card detail-card"><span class="eyebrow">Assumptions</span><ul id="assumptions"></ul></article><article class="card detail-card"><span class="eyebrow">Numerical audit</span><div id="audit"></div></article></aside></div>
+          </section>
+        </div>
+      </main>
+    </div>
+    <dialog id="lightbox"><button aria-label="Close figure">×</button><img alt=""><div><h2></h2><p></p></div></dialog>
+    <script src="/app.js"></script>
+  </body>
+</html>

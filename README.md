@@ -47,6 +47,7 @@ social-physics audit
 social-physics explain
 social-physics run projects/helbing_molnar_1995/configs/paper_lane.json
 social-physics validate-lanes
+social-physics visualize projects/helbing_molnar_1995/outputs
 ```
 
 Every run writes a timestamped directory below
@@ -56,6 +57,18 @@ and metric CSVs, an audit summary, and figures that can be regenerated with:
 ```bash
 social-physics replot projects/helbing_molnar_1995/outputs/<run-directory>
 ```
+
+To browse all saved runs, figures, manifests, and audit results—and replay any
+saved trajectory as an interactive simulation—point the local viewer at an
+output directory:
+
+```bash
+social-physics visualize projects/helbing_molnar_1995/outputs
+```
+
+The command opens a browser at `http://127.0.0.1:8000`. The viewer reads the
+saved artifacts directly, also discovers runs nested inside parameter sweeps,
+and does not upload data or require a separate frontend installation.
 
 The default examples are intentionally modest enough for a laptop. The
 configuration files expose duration, sampling, population, integration step,

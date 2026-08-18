@@ -16,8 +16,7 @@ from social_physics.social_force_1995.experiments import (
     run_lane_estimator_validation,
     run_lane_sweep,
 )
-from social_physics.social_force_1995.explain import generate_explainers
-from social_physics.social_force_1995.plots import plot_convergence, plot_run
+from social_physics.viewer import serve_viewer
 
 
 def _dated_output(label: str) -> Path:
@@ -51,6 +50,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
     empirical.add_argument("trajectory_zip", type=Path)
     empirical.add_argument("metadata", type=Path)
+    visualize = commands.add_parser(
+        "visualize", help="browse figures and play simulations in a local web app"
+    )
+    visualize.add_argument("output_directory", type=Path)
+    visualize.add_argument("--host", default="127.0.0.1")
+    visualize.add_argument("--port", type=int, default=8000)
+    visualize.add_argument(
+        "--no-open", action="store_true", help="do not open a browser automatically"
+    )
     return parser
 
 
@@ -67,9 +75,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     elif arguments.command == "empirical":
         output = run_empirical_check(arguments.trajectory_zip, arguments.metadata)
     elif arguments.command == "replot":
+        from social_physics.social_force_1995.plots import plot_run
+
         plot_run(arguments.run_directory)
         output = arguments.run_directory
+    elif arguments.command == "visualize":
+        serve_viewer(
+            arguments.output_directory,
+            host=arguments.host,
+            port=arguments.port,
+            open_browser=not arguments.no_open,
+        )
+        return 0
     elif arguments.command == "audit":
+        from social_physics.social_force_1995.plots import plot_convergence
+
         output = _dated_output("audit")
         audit = write_audit(output)
         plot_convergence(output)
@@ -77,6 +97,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"Audit failed; inspect {output / 'audit.json'}")
             return 1
     else:
+        from social_physics.social_force_1995.explain import generate_explainers
+
         output = _dated_output("equation_explainers")
         generate_explainers(output)
     print(output)
